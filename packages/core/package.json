@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node dist/__tests__/contract.test.js && node dist/__tests__/validator.test.js"
   },
   "keywords": [],
   "author": "",
