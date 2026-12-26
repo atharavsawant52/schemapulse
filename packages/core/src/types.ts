@@ -30,9 +30,12 @@ export type InferShape<S extends Shape> =
   { [Key in OptionalKeys<S>]?: Exclude<Infer<S[Key]>, undefined> };
 
 /** Schema describing a nested object. */
-export interface ObjectSchema<S extends Shape> extends Schema<InferShape<S>> {
+export interface ObjectSchema<S extends Shape, IsStrict extends boolean = false> extends Schema<InferShape<S>> {
   readonly kind: "object";
   readonly shape: S;
+  readonly isStrict: IsStrict;
+  /** Reject undeclared own enumerable properties at this object level. */
+  strict(): ObjectSchema<S, true>;
 }
 
 /** Schema describing an array and its item schema. */

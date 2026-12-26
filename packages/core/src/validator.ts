@@ -1,7 +1,7 @@
 import type { ArraySchema, Contract, ObjectSchema, Schema, Shape } from "./types.js";
 
 /** Stable categories for contract validation diagnostics. */
-export type ValidationIssueCode = "REQUIRED_FIELD_MISSING" | "INVALID_TYPE" | "INVALID_NULL" | "INVALID_ARRAY_ELEMENT";
+export type ValidationIssueCode = "REQUIRED_FIELD_MISSING" | "INVALID_TYPE" | "INVALID_NULL" | "INVALID_ARRAY_ELEMENT" | "UNEXPECTED_FIELD";
 
 /** A single mismatch between a contract and a runtime value. */
 export interface ValidationIssue {
@@ -32,12 +32,18 @@ function childPath(parent: string, key: string): string {
   return parent ? `${parent}.${key}` : key;
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
 function validateObject<S extends Shape>(schema: ObjectSchema<S>, value: unknown, path: string, issues: ValidationIssue[]): void {
   if (value === null) {
     addIssue(issues, "INVALID_NULL", path, "object", value);
     return;
   }
-  if (typeof value !== "object" || Array.isArray(value)) {
+  if (!isPlainObject(value)) {
     addIssue(issues, "INVALID_TYPE", path, "object", value);
     return;
   }
@@ -53,6 +59,14 @@ function validateObject<S extends Shape>(schema: ObjectSchema<S>, value: unknown
       continue;
     }
     validateValue(field, (value as Record<string, unknown>)[key], fieldPath, issues);
+  }
+  if (schema.isStrict) {
+    for (const key of Object.keys(value)) {
+      if (!Object.prototype.hasOwnProperty.call(schema.shape, key)) {
+        const unexpected = (value as Record<string, unknown>)[key];
+        issues.push({ code: "UNEXPECTED_FIELD", path: childPath(path, key), expected: "no additional property", received: receivedType(unexpected), message: `${childPath(path, key)} is not declared in the contract` });
+      }
+    }
   }
 }
 
@@ -82,7 +96,7 @@ function validateValue(schema: Schema<unknown, boolean, boolean>, value: unknown
       if (typeof value !== "string") addIssue(issues, "INVALID_TYPE", path, "string", value);
       return;
     case "number":
-      if (typeof value !== "number") addIssue(issues, "INVALID_TYPE", path, "number", value);
+      if (typeof value !== "number" || !Number.isFinite(value)) addIssue(issues, "INVALID_TYPE", path, "finite number", value);
       return;
     case "boolean":
       if (typeof value !== "boolean") addIssue(issues, "INVALID_TYPE", path, "boolean", value);

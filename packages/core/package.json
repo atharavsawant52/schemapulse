@@ -1,7 +1,16 @@
 {
   "name": "@schemapulse/core",
   "version": "0.1.0",
-  "main": "index.js",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node dist/__tests__/contract.test.js && node dist/__tests__/validator.test.js"

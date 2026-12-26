@@ -72,3 +72,54 @@ test("accepts empty arrays and rejects undefined array elements", () => {
   const result = validate(contract, { id: 1, name: "x", active: true, nickname: "x", address: { city: "x", zip: 1 }, tags: [undefined] });
   assert(!result.success && result.issues[0]?.path === "tags[0]", "undefined array item should fail");
 });
+
+test("strict objects report unexpected fields at accurate nested and array paths", () => {
+  const strictContract = defineContract({
+    profile: object({ id: number() }).strict(),
+    rows: array(object({ label: string() }).strict()),
+  });
+  const result = validate(strictContract, { profile: { id: 1, extra: true }, rows: [{ label: "a", stray: 1 }] });
+  assert(!result.success, "strict objects accepted extra properties");
+  assert(result.issues.some((issue) => issue.path === "profile.extra" && issue.code === "UNEXPECTED_FIELD"), "nested strict path missing");
+  assert(result.issues.some((issue) => issue.path === "rows[0].stray" && issue.code === "UNEXPECTED_FIELD"), "array strict path missing");
+  assert(validate(defineContract({ id: number() }), { id: 1, extra: true }).success, "non-strict object behavior changed");
+});
+
+test("accepts finite positive, negative, decimal, and zero numbers", () => {
+  const numeric = defineContract({ value: number() });
+  for (const value of [10, -10, 10.5, 0]) {
+    assert(validate(numeric, { value }).success, `finite number ${value} rejected`);
+  }
+});
+
+test("rejects NaN, infinities, and numeric strings", () => {
+  const numeric = defineContract({ value: number() });
+  for (const value of [NaN, Infinity, -Infinity, "10"]) {
+    const result = validate(numeric, { value });
+    assert(!result.success && result.issues[0]?.code === "INVALID_TYPE" && result.issues[0].expected === "finite number", `${String(value)} was accepted`);
+  }
+});
+
+test("accepts plain and null-prototype objects", () => {
+  const item = defineContract({ value: number() });
+  const nullPrototype = Object.create(null) as { value: number };
+  nullPrototype.value = 2;
+  assert(validate(item, { value: 1 }).success, "object literal rejected");
+  assert(validate(item, nullPrototype).success, "null-prototype object rejected");
+});
+
+test("rejects arrays, null, and non-plain object instances as objects", () => {
+  const item = defineContract({ value: number() });
+  class CustomValue { value = 1; }
+  for (const value of [[], null, new Date(), /pattern/, new CustomValue()]) {
+    const result = validate(item, value);
+    assert(!result.success, `${Object.prototype.toString.call(value)} was accepted as a plain object`);
+  }
+});
+
+test("validates nested objects in arrays and rejects non-plain entries", () => {
+  const item = defineContract({ records: array(object({ name: string() })) });
+  assert(validate(item, { records: [{ name: "ok" }] }).success, "nested plain object rejected");
+  const result = validate(item, { records: [new Date()] });
+  assert(!result.success && result.issues[0]?.path === "records[0]", "invalid object array entry path incorrect");
+});
