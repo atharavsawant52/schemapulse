@@ -3,16 +3,24 @@
   "version": "0.1.0",
   "type": "module",
   "main": "./dist/index.js",
+  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "require": "./dist/cjs/index.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist/contract.js", "dist/index.js", "dist/types.js", "dist/validator.js",
+    "dist/*.d.ts", "dist/*.js.map",
+    "dist/cjs/contract.js", "dist/cjs/index.js", "dist/cjs/types.js", "dist/cjs/validator.js",
+    "dist/cjs/*.js.map", "dist/cjs/package.json"
+  ],
+  "sideEffects": false,
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node ../../scripts/build-cjs.mjs",
     "test": "npm run build && node dist/__tests__/contract.test.js && node dist/__tests__/validator.test.js"
   },
   "keywords": [],
