@@ -8,7 +8,7 @@
   "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js", "require": "./dist/cjs/index.js" } },
   "files": ["dist"],
   "sideEffects": false,
-  "scripts": { "build": "tsc -p tsconfig.json && node ../../scripts/build-cjs.mjs", "test": "npm run build" },
+  "scripts": { "build": "tsc -p tsconfig.json && node ../../scripts/build-cjs.mjs", "test": "npm run build && node --test __tests__/integration.test.mjs" },
   "keywords": [],
   "author": "",
   "license": "ISC",

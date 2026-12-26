@@ -38,7 +38,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return prototype === Object.prototype || prototype === null;
 }
 
-function validateObject<S extends Shape>(schema: ObjectSchema<S>, value: unknown, path: string, issues: ValidationIssue[]): void {
+function validateObject<S extends Shape, Strict extends boolean>(schema: ObjectSchema<S, Strict>, value: unknown, path: string, issues: ValidationIssue[]): void {
   if (value === null) {
     addIssue(issues, "INVALID_NULL", path, "object", value);
     return;

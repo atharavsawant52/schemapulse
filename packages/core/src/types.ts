@@ -45,4 +45,4 @@ export interface ArraySchema<Item extends Schema<unknown, boolean, boolean>> ext
 }
 
 /** A defined API contract, represented by its object schema. */
-export type Contract<S extends Shape> = ObjectSchema<S>;
+export type Contract<S extends Shape> = ObjectSchema<S, boolean>;
